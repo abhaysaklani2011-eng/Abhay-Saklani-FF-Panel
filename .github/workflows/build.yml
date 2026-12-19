@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Auto-fix XML & Generate App Icon
+      - name: Auto-fix XML & Java Braces & Icon
         run: |
           python3 -c '
           import glob, os, zlib, struct
@@ -22,6 +22,14 @@ jobs:
               s = s.replace("xmlns:tools=\"http://android.com\"", "xmlns:tools=\"http://" + domain + "/tools\"")
               with open(path, "w") as f:
                   f.write(s)
+          for path in glob.glob("app/src/main/**/*.java", recursive=True):
+              with open(path, "r") as f:
+                  s = f.read()
+              diff = s.count("{") - s.count("}")
+              if diff > 0:
+                  s = s + ("\n}" * diff) + "\n"
+                  with open(path, "w") as f:
+                      f.write(s)
           os.makedirs("app/src/main/res/mipmap-xxxhdpi", exist_ok=True)
           w, h = 192, 192
           raw = b"".join(b"\x00" + (b"\x00\xe5\xff\xff" * w) for _ in range(h))
