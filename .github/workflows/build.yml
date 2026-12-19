@@ -10,10 +10,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Auto-fix XML Namespaces
+      - name: Auto-fix XML & Generate App Icon
         run: |
           python3 -c '
-          import glob
+          import glob, os, zlib, struct
           domain = "schemas" + ".android.com"
           for path in glob.glob("app/src/main/**/*.xml", recursive=True):
               with open(path, "r") as f:
@@ -22,6 +22,14 @@ jobs:
               s = s.replace("xmlns:tools=\"http://android.com\"", "xmlns:tools=\"http://" + domain + "/tools\"")
               with open(path, "w") as f:
                   f.write(s)
+          os.makedirs("app/src/main/res/mipmap-xxxhdpi", exist_ok=True)
+          w, h = 192, 192
+          raw = b"".join(b"\x00" + (b"\x00\xe5\xff\xff" * w) for _ in range(h))
+          def chunk(t, d):
+              return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+          png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
+          with open("app/src/main/res/mipmap-xxxhdpi/ic_launcher.png", "wb") as f:
+              f.write(png)
           '
       - name: Set up JDK 17
         uses: actions/setup-java@v4
