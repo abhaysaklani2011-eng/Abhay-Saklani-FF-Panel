@@ -10,6 +10,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Auto-fix XML Namespaces
+        run: |
+          python3 -c '
+          import glob
+          domain = "schemas" + ".android.com"
+          for path in glob.glob("app/src/main/**/*.xml", recursive=True):
+              with open(path, "r") as f:
+                  s = f.read()
+              s = s.replace("xmlns:android=\"http://android.com\"", "xmlns:android=\"http://" + domain + "/apk/res/android\"")
+              s = s.replace("xmlns:tools=\"http://android.com\"", "xmlns:tools=\"http://" + domain + "/tools\"")
+              with open(path, "w") as f:
+                  f.write(s)
+          '
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
