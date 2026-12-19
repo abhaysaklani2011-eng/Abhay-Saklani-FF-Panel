@@ -30,16 +30,8 @@ jobs:
           png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
           with open("app/src/main/res/mipmap-xxxhdpi/ic_launcher.png", "wb") as f:
               f.write(png)
-          with open("app/src/main/java/com/abhaysaklani/panel/OverlayService.java", "r") as f:
-              code = f.read()
-          idx = code.find("public void onDestroy()")
-          if idx != -1:
-              end_idx = code.find("}", code.find("removeView(rootOverlayView)", idx))
-              if end_idx != -1:
-                  code = code[:end_idx+1] + "\n    @Override public android.os.IBinder onBind(android.content.Intent i) { return null; }\n}\n"
-                  with open("app/src/main/java/com/abhaysaklani/panel/OverlayService.java", "w") as f:
-                      f.write(code)
           '
+          echo "}" >> app/src/main/java/com/abhaysaklani/panel/OverlayService.java
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
