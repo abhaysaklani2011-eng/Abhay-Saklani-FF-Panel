@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Auto-fix XML & Java Braces & Icon
+      - name: Auto-fix XML, Icon & OverlayService
         run: |
           python3 -c '
           import glob, os, zlib, struct
@@ -22,14 +22,6 @@ jobs:
               s = s.replace("xmlns:tools=\"http://android.com\"", "xmlns:tools=\"http://" + domain + "/tools\"")
               with open(path, "w") as f:
                   f.write(s)
-          for path in glob.glob("app/src/main/**/*.java", recursive=True):
-              with open(path, "r") as f:
-                  s = f.read()
-              diff = s.count("{") - s.count("}")
-              if diff > 0:
-                  s = s + ("\n}" * diff) + "\n"
-                  with open(path, "w") as f:
-                      f.write(s)
           os.makedirs("app/src/main/res/mipmap-xxxhdpi", exist_ok=True)
           w, h = 192, 192
           raw = b"".join(b"\x00" + (b"\x00\xe5\xff\xff" * w) for _ in range(h))
@@ -38,6 +30,13 @@ jobs:
           png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
           with open("app/src/main/res/mipmap-xxxhdpi/ic_launcher.png", "wb") as f:
               f.write(png)
+          with open("app/src/main/java/com/abhaysaklani/panel/OverlayService.java", "r") as f:
+              code = f.read()
+          idx = code.find("public IBinder onBind(Intent intent)")
+          if idx != -1:
+              code = code[:idx] + "public IBinder onBind(Intent intent) {\n        return null;\n    }\n}\n"
+              with open("app/src/main/java/com/abhaysaklani/panel/OverlayService.java", "w") as f:
+                  f.write(code)
           '
       - name: Set up JDK 17
         uses: actions/setup-java@v4
